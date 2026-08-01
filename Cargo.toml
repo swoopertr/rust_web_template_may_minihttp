@@ -1,0 +1,28 @@
+[package]
+name = "rust_web_template_may_minihttp"
+version = "0.1.0"
+edition = "2021"
+authors = ["swoopertr"]
+description = "A boilerplate Rust web application using may_minihttp"
+license = "MIT/Apache-2.0"
+
+[dependencies]
+may_minihttp = { git = "https://github.com/Xudong-Huang/may_minihttp.git", branch = "master" }
+may = "0.3"
+log = "0.4"
+env_logger = "0.11"
+bytes = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+panic = "abort"
+lto = "thin"
+debug = false
+incremental = false
+overflow-checks = false

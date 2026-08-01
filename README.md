@@ -1,1 +1,211 @@
 # rust_web_template_may_minihttp
+
+A boilerplate Rust web application using [may_minihttp](https://github.com/Xudong-Huang/may_minihttp).
+
+## Overview
+
+This project provides a starting template for building HTTP services with
+[may_minihttp](https://github.com/Xudong-Huang/may_minihttp), a lightweight
+HTTP server built on top of the [may](https://github.com/Xudong-Huang/may)
+coroutine runtime.
+
+## Project Structure
+
+```
+src/
+├── main.rs          # Entry point — creates the server and binds to an address
+├── lib.rs           # Library root — re-exports modules
+├── config.rs        # Server configuration
+├── handler.rs       # AppHandler implementing the HttpService trait
+├── router.rs        # Route definitions — maps paths to handler functions
+├── handlers/
+│   ├── mod.rs       # Shared utilities (send_json, add_default_headers, get_query_param)
+│   │                # General handlers (index, health, search, not_found)
+│   └── users.rs     # User-specific handlers (users_handler, user_detail_handler)
+├── middleware/      # (reserved for middleware)
+└── models/
+    └── mod.rs       # JSON response structs (#[derive(Serialize)])
+```
+
+Resource-specific handlers (e.g., users, posts) go in `src/handlers/`. Shared
+utilities (`send_json`, `add_default_headers`, `get_query_param`) live in
+`src/handlers/mod.rs` and are `pub(crate)` so handler files can use them via
+`super::`.
+
+To add a new resource (e.g., `/api/posts`):
+
+1. Create `src/handlers/posts.rs` with handler functions
+2. Add `pub mod posts;` in `src/handlers/mod.rs`
+3. Import and register routes in `src/router.rs`
+4. Add response models in `src/models/mod.rs`
+
+## Usage
+
+```bash
+cargo run
+```
+
+The server starts on `127.0.0.1:8080` by default.
+
+## Endpoints
+
+| Method | Path                | Description             | Handler             |
+|--------|---------------------|-------------------------|---------------------|
+| GET    | /                   | Welcome message         | `index_handler`     |
+| GET    | /health             | Health check            | `health_handler`    |
+| GET    | /api/users          | List users (query params)| `users_handler`    |
+| GET    | /api/users/:id      | Get user by ID          | `user_detail_handler`|
+| GET    | /api/search?q=      | Search (query params)   | `search_handler`    |
+
+## Adding New Endpoints
+
+### 1. Define a response model (in `src/models/mod.rs`)
+
+```rust
+use serde::Serialize;
+
+#[derive(Serialize)]
+struct MyResponse {
+    message: String,
+}
+```
+
+### 2. Add a handler function (in `src/handlers/mod.rs`)
+
+```rust
+pub fn my_handler(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
+    let resp = MyResponse {
+        message: "Hello!".to_string(),
+    };
+    send_json(rsp, 200, "OK", &resp)?;
+    Ok(())
+}
+```
+
+### 3. Register the route (in `src/router.rs`)
+
+```rust
+use crate::handlers::my_handler;
+
+// In handle():
+"/api/my-endpoint" => my_handler(req, rsp),
+```
+
+### Extracting Path Parameters
+
+For paths like `/api/users/:id`:
+
+```rust
+pub fn user_detail_handler(req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
+    let parts: Vec<&str> = req.path().split('/').collect();
+    let id = parts.get(3).copied().unwrap_or("unknown");
+    // ...
+}
+```
+
+### Extracting Query Parameters
+
+```rust
+let query = req.path().split('?').nth(1).unwrap_or("");
+let q = get_query_param(query, "q").unwrap_or("");
+```
+
+## Middleware Architecture
+
+The project implements a **multi-layered middleware system** with three levels:
+
+### Layer 1: Global Middleware (`src/handler.rs`)
+
+`AppHandler` wraps the `Router` and implements `HttpService`. This is the
+**top-level middleware layer** where global logic (logging, auth, request IDs)
+would be added. Currently the global logging hooks are commented out in favor
+of the per-handler approach, but the structure is ready:
+
+```rust
+impl HttpService for AppHandler {
+    fn call(&mut self, req, rsp) -> io::Result<()> {
+        // Global middleware (before) — e.g., timing, auth
+        // let start = Instant::now();
+
+        let result = self.router.handle(req, rsp);
+
+        // Global middleware (after) — e.g., log completion, add headers
+        // log::info!("{} {} in {:?}", method, path, start.elapsed());
+
+        result
+    }
+}
+```
+
+### Layer 2: Reusable Middleware (`src/middleware/mod.rs`)
+
+The `Logger` struct is a **reusable middleware decorator** that can wrap any
+`HttpService` using the `.wrap()` method. It provides structured logging with
+configurable log levels:
+
+```rust
+use rust_web_template_may_minihttp::middleware::{Logger, LogLevel};
+
+// Wrap any HttpService
+let logger = Logger::new("global").with_level(LogLevel::Info);
+let service = logger.wrap(some_service);
+```
+
+The `LoggedService<S>` wrapper implements `HttpService` and logs:
+- Incoming requests (method, path, endpoint name)
+- Completion status (OK/error) with elapsed duration
+
+### Layer 3: Per-Handler Logging (`src/handlers/mod.rs`)
+
+The `log_request()` function + `LogGuard` struct provide **per-handler logging**
+for granular endpoint-specific logging. Uses the RAII pattern — the guard
+automatically logs the completion time when it's dropped:
+
+```rust
+pub fn health_handler(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
+    let _guard = log_request(&_req, "health");  // logs on entry
+    // ... handler logic ...
+    // ← guard drops here, logs completion time automatically
+}
+```
+
+### Running with Logging
+
+Use `RUST_LOG` environment variable to control output:
+
+```bash
+# Info level (global + per-handler completion)
+RUST_LOG=info cargo run
+
+# Debug level (includes per-handler incoming messages)
+RUST_LOG=debug cargo run
+```
+
+### Current Logging Flow
+
+```
+Client → AppHandler → Router → Handler → (LogGuard) → AppHandler → Client
+                       ↑
+          [global] GET /health -> matched   (in AppHandler.call)
+                         ↓
+          Per-handler entry log               (in handler via log_request)
+                         ↓
+          Handler execution
+                         ↓
+          Per-handler completion log          (LogGuard::drop)
+                         ↓
+          [global] GET /health completed      (in AppHandler.call)
+```
+
+## Key Dependencies
+
+- **may_minihttp** — HTTP server framework (git dependency for `HttpServerWithHeaders`)
+- **may** — coroutine runtime
+- **env_logger** — logging
+- **serde** / **serde_json** — JSON serialization
+
+## Configuration
+
+The server uses `HttpServerWithHeaders<_, 64>` to support up to 64 HTTP headers
+per request (the default `HttpServer` is limited to 16). Adjust the const generic
+parameter as needed for your deployment environment.
