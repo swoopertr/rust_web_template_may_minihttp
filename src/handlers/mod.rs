@@ -115,7 +115,7 @@ pub fn search_handler(req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> Handl
     Ok(())
 }
 
-pub fn not_found(rsp: &mut Response<'_>) -> HandlerResult {
+pub fn not_found(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
     let error = NotFound {
         error: "Not Found".to_string(),
     };

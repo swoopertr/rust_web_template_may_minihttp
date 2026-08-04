@@ -1,0 +1,42 @@
+{
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/src/handler.rs": {
+    "mtime": 1785554888.4793174,
+    "hash": "d08da0ebd92f9b94040a33f684d43e9b"
+  },
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/src/config.rs": {
+    "mtime": 1785550899.9875064,
+    "hash": "3958fbf5e9914cb873bf78b924cdb667"
+  },
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/src/lib.rs": {
+    "mtime": 1785553946.6069925,
+    "hash": "43af0ba6fde769162953410cab859380"
+  },
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/src/router.rs": {
+    "mtime": 1785634374.248795,
+    "hash": "b51d95ab4050ec09734f976692670c94"
+  },
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/src/main.rs": {
+    "mtime": 1785634374.8502796,
+    "hash": "b115c5728c0cad798f760346bef60163"
+  },
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/src/middleware/mod.rs": {
+    "mtime": 1785554001.0216107,
+    "hash": "953225fa65698a74cb89a4a330e71941"
+  },
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/src/models/mod.rs": {
+    "mtime": 1785557218.483771,
+    "hash": "0a04b008428ac61c82e53c074c8e2132"
+  },
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/src/handlers/users.rs": {
+    "mtime": 1785553652.9573472,
+    "hash": "9cb5b39e516151f68d177d6ef8b0dd43"
+  },
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/src/handlers/mod.rs": {
+    "mtime": 1785634385.9578474,
+    "hash": "9c72dda6f63b553dfe25d3cb2f990dbb"
+  },
+  "/Users/tunc/Documents/dev/rust/rust_web_template_may_minihttp/README.md": {
+    "mtime": 1785556981.9951575,
+    "hash": "bd64c1ad78c5ab28a7c16f03bd1cd160"
+  }
+}

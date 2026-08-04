@@ -1,0 +1,1088 @@
+{
+  "directed": false,
+  "multigraph": false,
+  "graph": {},
+  "nodes": [
+    {
+      "label": "handler.rs",
+      "file_type": "code",
+      "source_file": "handler.rs",
+      "source_location": "L1",
+      "id": "handler_rs",
+      "community": 6,
+      "norm_label": "handler.rs"
+    },
+    {
+      "label": "AppHandler",
+      "file_type": "code",
+      "source_file": "handler.rs",
+      "source_location": "L7",
+      "id": "src_handler_apphandler",
+      "community": 6,
+      "norm_label": "apphandler"
+    },
+    {
+      "label": ".new()",
+      "file_type": "code",
+      "source_file": "handler.rs",
+      "source_location": "L12",
+      "id": "src_handler_apphandler_new",
+      "community": 6,
+      "norm_label": ".new()"
+    },
+    {
+      "label": ".call()",
+      "file_type": "code",
+      "source_file": "handler.rs",
+      "source_location": "L18",
+      "id": "src_handler_apphandler_call",
+      "community": 6,
+      "norm_label": ".call()"
+    },
+    {
+      "label": "config.rs",
+      "file_type": "code",
+      "source_file": "config.rs",
+      "source_location": "L1",
+      "id": "config_rs",
+      "community": 4,
+      "norm_label": "config.rs"
+    },
+    {
+      "label": "ServerConfig",
+      "file_type": "code",
+      "source_file": "config.rs",
+      "source_location": "L4",
+      "id": "src_config_serverconfig",
+      "community": 4,
+      "norm_label": "serverconfig"
+    },
+    {
+      "label": ".load()",
+      "file_type": "code",
+      "source_file": "config.rs",
+      "source_location": "L9",
+      "id": "src_config_serverconfig_load",
+      "community": 4,
+      "norm_label": ".load()"
+    },
+    {
+      "label": "lib.rs",
+      "file_type": "code",
+      "source_file": "lib.rs",
+      "source_location": "L1",
+      "id": "lib_rs",
+      "community": 10,
+      "norm_label": "lib.rs"
+    },
+    {
+      "label": "router.rs",
+      "file_type": "code",
+      "source_file": "router.rs",
+      "source_location": "L1",
+      "id": "router_rs",
+      "community": 0,
+      "norm_label": "router.rs"
+    },
+    {
+      "label": "Router",
+      "file_type": "code",
+      "source_file": "router.rs",
+      "source_location": "L8",
+      "id": "src_router_router",
+      "community": 0,
+      "norm_label": "router"
+    },
+    {
+      "label": ".new()",
+      "file_type": "code",
+      "source_file": "router.rs",
+      "source_location": "L15",
+      "id": "src_router_router_new",
+      "community": 0,
+      "norm_label": ".new()"
+    },
+    {
+      "label": ".route()",
+      "file_type": "code",
+      "source_file": "router.rs",
+      "source_location": "L19",
+      "id": "src_router_router_route",
+      "community": 0,
+      "norm_label": ".route()"
+    },
+    {
+      "label": ".route_prefix()",
+      "file_type": "code",
+      "source_file": "router.rs",
+      "source_location": "L25",
+      "id": "src_router_router_route_prefix",
+      "community": 0,
+      "norm_label": ".route_prefix()"
+    },
+    {
+      "label": ".fallback()",
+      "file_type": "code",
+      "source_file": "router.rs",
+      "source_location": "L31",
+      "id": "src_router_router_fallback",
+      "community": 0,
+      "norm_label": ".fallback()"
+    },
+    {
+      "label": ".handle()",
+      "file_type": "code",
+      "source_file": "router.rs",
+      "source_location": "L36",
+      "id": "src_router_router_handle",
+      "community": 0,
+      "norm_label": ".handle()"
+    },
+    {
+      "label": "main.rs",
+      "file_type": "code",
+      "source_file": "main.rs",
+      "source_location": "L1",
+      "id": "main_rs",
+      "community": 4,
+      "norm_label": "main.rs"
+    },
+    {
+      "label": "main()",
+      "file_type": "code",
+      "source_file": "main.rs",
+      "source_location": "L12",
+      "id": "src_main_main",
+      "community": 4,
+      "norm_label": "main()"
+    },
+    {
+      "label": "mod.rs",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L1",
+      "id": "middleware_mod_rs",
+      "community": 1,
+      "norm_label": "mod.rs"
+    },
+    {
+      "label": "Logger",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L23",
+      "id": "middleware_mod_logger",
+      "community": 1,
+      "norm_label": "logger"
+    },
+    {
+      "label": "LogLevel",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L29",
+      "id": "middleware_mod_loglevel",
+      "community": 1,
+      "norm_label": "loglevel"
+    },
+    {
+      "label": ".default()",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L36",
+      "id": "middleware_mod_logger_default",
+      "community": 0,
+      "norm_label": ".default()"
+    },
+    {
+      "label": ".new()",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L45",
+      "id": "middleware_mod_logger_new",
+      "community": 1,
+      "norm_label": ".new()"
+    },
+    {
+      "label": ".with_level()",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L52",
+      "id": "middleware_mod_logger_with_level",
+      "community": 1,
+      "norm_label": ".with_level()"
+    },
+    {
+      "label": ".wrap()",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L58",
+      "id": "middleware_mod_logger_wrap",
+      "community": 1,
+      "norm_label": ".wrap()"
+    },
+    {
+      "label": "LoggedService",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L68",
+      "id": "middleware_mod_loggedservice",
+      "community": 1,
+      "norm_label": "loggedservice"
+    },
+    {
+      "label": "LoggedService<S>",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L74",
+      "id": "middleware_mod_loggedservice_s",
+      "community": 7,
+      "norm_label": "loggedservice<s>"
+    },
+    {
+      "label": ".call()",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L75",
+      "id": "middleware_mod_loggedservice_s_call",
+      "community": 7,
+      "norm_label": ".call()"
+    },
+    {
+      "label": ".log_incoming()",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L95",
+      "id": "middleware_mod_loggedservice_s_log_incoming",
+      "community": 7,
+      "norm_label": ".log_incoming()"
+    },
+    {
+      "label": ".log_completed()",
+      "file_type": "code",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L104",
+      "id": "middleware_mod_loggedservice_s_log_completed",
+      "community": 7,
+      "norm_label": ".log_completed()"
+    },
+    {
+      "label": "mod.rs",
+      "file_type": "code",
+      "source_file": "models/mod.rs",
+      "source_location": "L1",
+      "id": "models_mod_rs",
+      "community": 2,
+      "norm_label": "mod.rs"
+    },
+    {
+      "label": "UserList",
+      "file_type": "code",
+      "source_file": "models/mod.rs",
+      "source_location": "L4",
+      "id": "models_mod_userlist",
+      "community": 2,
+      "norm_label": "userlist"
+    },
+    {
+      "label": "User",
+      "file_type": "code",
+      "source_file": "models/mod.rs",
+      "source_location": "L11",
+      "id": "models_mod_user",
+      "community": 2,
+      "norm_label": "user"
+    },
+    {
+      "label": "SearchResults",
+      "file_type": "code",
+      "source_file": "models/mod.rs",
+      "source_location": "L17",
+      "id": "models_mod_searchresults",
+      "community": 2,
+      "norm_label": "searchresults"
+    },
+    {
+      "label": "HealthCheck",
+      "file_type": "code",
+      "source_file": "models/mod.rs",
+      "source_location": "L24",
+      "id": "models_mod_healthcheck",
+      "community": 2,
+      "norm_label": "healthcheck"
+    },
+    {
+      "label": "NotFound",
+      "file_type": "code",
+      "source_file": "models/mod.rs",
+      "source_location": "L29",
+      "id": "models_mod_notfound",
+      "community": 2,
+      "norm_label": "notfound"
+    },
+    {
+      "label": "TimestampResponse",
+      "file_type": "code",
+      "source_file": "models/mod.rs",
+      "source_location": "L34",
+      "id": "models_mod_timestampresponse",
+      "community": 2,
+      "norm_label": "timestampresponse"
+    },
+    {
+      "label": "users.rs",
+      "file_type": "code",
+      "source_file": "handlers/users.rs",
+      "source_location": "L1",
+      "id": "handlers_users_rs",
+      "community": 5,
+      "norm_label": "users.rs"
+    },
+    {
+      "label": "users_handler()",
+      "file_type": "code",
+      "source_file": "handlers/users.rs",
+      "source_location": "L6",
+      "id": "handlers_users_users_handler",
+      "community": 5,
+      "norm_label": "users_handler()"
+    },
+    {
+      "label": "user_detail_handler()",
+      "file_type": "code",
+      "source_file": "handlers/users.rs",
+      "source_location": "L22",
+      "id": "handlers_users_user_detail_handler",
+      "community": 5,
+      "norm_label": "user_detail_handler()"
+    },
+    {
+      "label": "mod.rs",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L1",
+      "id": "handlers_mod_rs",
+      "community": 3,
+      "norm_label": "mod.rs"
+    },
+    {
+      "label": "add_default_headers()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L7",
+      "id": "handlers_mod_add_default_headers",
+      "community": 3,
+      "norm_label": "add_default_headers()"
+    },
+    {
+      "label": "send_json()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L12",
+      "id": "handlers_mod_send_json",
+      "community": 3,
+      "norm_label": "send_json()"
+    },
+    {
+      "label": "get_query_param()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L27",
+      "id": "handlers_mod_get_query_param",
+      "community": 8,
+      "norm_label": "get_query_param()"
+    },
+    {
+      "label": "log_request()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L48",
+      "id": "handlers_mod_log_request",
+      "community": 5,
+      "norm_label": "log_request()"
+    },
+    {
+      "label": "LogGuard",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L62",
+      "id": "handlers_mod_logguard",
+      "community": 9,
+      "norm_label": "logguard"
+    },
+    {
+      "label": ".drop()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L69",
+      "id": "handlers_mod_logguard_drop",
+      "community": 9,
+      "norm_label": ".drop()"
+    },
+    {
+      "label": "index_handler()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L84",
+      "id": "handlers_mod_index_handler",
+      "community": 5,
+      "norm_label": "index_handler()"
+    },
+    {
+      "label": "health_handler()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L93",
+      "id": "handlers_mod_health_handler",
+      "community": 3,
+      "norm_label": "health_handler()"
+    },
+    {
+      "label": "search_handler()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L102",
+      "id": "handlers_mod_search_handler",
+      "community": 8,
+      "norm_label": "search_handler()"
+    },
+    {
+      "label": "not_found()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L118",
+      "id": "handlers_mod_not_found",
+      "community": 3,
+      "norm_label": "not_found()"
+    },
+    {
+      "label": "timestamp_handler()",
+      "file_type": "code",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L131",
+      "id": "handlers_mod_timestamp_handler",
+      "community": 3,
+      "norm_label": "timestamp_handler()"
+    }
+  ],
+  "links": [
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handler.rs",
+      "source_location": "L7",
+      "weight": 1.0,
+      "source": "handler_rs",
+      "target": "src_handler_apphandler",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "handler.rs",
+      "source_location": "L12",
+      "weight": 1.0,
+      "source": "src_handler_apphandler",
+      "target": "src_handler_apphandler_new",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "handler.rs",
+      "source_location": "L18",
+      "weight": 1.0,
+      "source": "src_handler_apphandler",
+      "target": "src_handler_apphandler_call",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "config.rs",
+      "source_location": "L4",
+      "weight": 1.0,
+      "source": "config_rs",
+      "target": "src_config_serverconfig",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "config.rs",
+      "source_location": "L9",
+      "weight": 1.0,
+      "source": "src_config_serverconfig",
+      "target": "src_config_serverconfig_load",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "main.rs",
+      "source_location": "L15",
+      "weight": 1.0,
+      "source": "src_main_main",
+      "target": "src_config_serverconfig_load"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "router.rs",
+      "source_location": "L8",
+      "weight": 1.0,
+      "source": "router_rs",
+      "target": "src_router_router",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "router.rs",
+      "source_location": "L15",
+      "weight": 1.0,
+      "source": "src_router_router",
+      "target": "src_router_router_new",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "router.rs",
+      "source_location": "L19",
+      "weight": 1.0,
+      "source": "src_router_router",
+      "target": "src_router_router_route",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "router.rs",
+      "source_location": "L25",
+      "weight": 1.0,
+      "source": "src_router_router",
+      "target": "src_router_router_route_prefix",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "router.rs",
+      "source_location": "L31",
+      "weight": 1.0,
+      "source": "src_router_router",
+      "target": "src_router_router_fallback",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "router.rs",
+      "source_location": "L36",
+      "weight": 1.0,
+      "source": "src_router_router",
+      "target": "src_router_router_handle",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "router.rs",
+      "source_location": "L16",
+      "weight": 1.0,
+      "source": "src_router_router_new",
+      "target": "middleware_mod_logger_default"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "main.rs",
+      "source_location": "L12",
+      "weight": 1.0,
+      "source": "main_rs",
+      "target": "src_main_main",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L23",
+      "weight": 1.0,
+      "source": "middleware_mod_rs",
+      "target": "middleware_mod_logger",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L29",
+      "weight": 1.0,
+      "source": "middleware_mod_rs",
+      "target": "middleware_mod_loglevel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L68",
+      "weight": 1.0,
+      "source": "middleware_mod_rs",
+      "target": "middleware_mod_loggedservice",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L36",
+      "weight": 1.0,
+      "source": "middleware_mod_logger",
+      "target": "middleware_mod_logger_default",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L45",
+      "weight": 1.0,
+      "source": "middleware_mod_logger",
+      "target": "middleware_mod_logger_new",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L52",
+      "weight": 1.0,
+      "source": "middleware_mod_logger",
+      "target": "middleware_mod_logger_with_level",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L58",
+      "weight": 1.0,
+      "source": "middleware_mod_logger",
+      "target": "middleware_mod_logger_wrap",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L75",
+      "weight": 1.0,
+      "source": "middleware_mod_loggedservice_s",
+      "target": "middleware_mod_loggedservice_s_call",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L95",
+      "weight": 1.0,
+      "source": "middleware_mod_loggedservice_s",
+      "target": "middleware_mod_loggedservice_s_log_incoming",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L104",
+      "weight": 1.0,
+      "source": "middleware_mod_loggedservice_s",
+      "target": "middleware_mod_loggedservice_s_log_completed",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L84",
+      "weight": 1.0,
+      "source": "middleware_mod_loggedservice_s_call",
+      "target": "middleware_mod_loggedservice_s_log_incoming",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "middleware/mod.rs",
+      "source_location": "L89",
+      "weight": 1.0,
+      "source": "middleware_mod_loggedservice_s_call",
+      "target": "middleware_mod_loggedservice_s_log_completed",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "models/mod.rs",
+      "source_location": "L4",
+      "weight": 1.0,
+      "source": "models_mod_rs",
+      "target": "models_mod_userlist",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "models/mod.rs",
+      "source_location": "L11",
+      "weight": 1.0,
+      "source": "models_mod_rs",
+      "target": "models_mod_user",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "models/mod.rs",
+      "source_location": "L17",
+      "weight": 1.0,
+      "source": "models_mod_rs",
+      "target": "models_mod_searchresults",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "models/mod.rs",
+      "source_location": "L24",
+      "weight": 1.0,
+      "source": "models_mod_rs",
+      "target": "models_mod_healthcheck",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "models/mod.rs",
+      "source_location": "L29",
+      "weight": 1.0,
+      "source": "models_mod_rs",
+      "target": "models_mod_notfound",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "models/mod.rs",
+      "source_location": "L34",
+      "weight": 1.0,
+      "source": "models_mod_rs",
+      "target": "models_mod_timestampresponse",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/users.rs",
+      "source_location": "L6",
+      "weight": 1.0,
+      "source": "handlers_users_rs",
+      "target": "handlers_users_users_handler",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/users.rs",
+      "source_location": "L22",
+      "weight": 1.0,
+      "source": "handlers_users_rs",
+      "target": "handlers_users_user_detail_handler",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "handlers/users.rs",
+      "source_location": "L7",
+      "weight": 1.0,
+      "source": "handlers_users_users_handler",
+      "target": "handlers_mod_log_request"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "handlers/users.rs",
+      "source_location": "L10",
+      "weight": 1.0,
+      "source": "handlers_users_users_handler",
+      "target": "handlers_mod_get_query_param"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "handlers/users.rs",
+      "source_location": "L18",
+      "weight": 1.0,
+      "source": "handlers_users_users_handler",
+      "target": "handlers_mod_send_json"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "handlers/users.rs",
+      "source_location": "L23",
+      "weight": 1.0,
+      "source": "handlers_users_user_detail_handler",
+      "target": "handlers_mod_log_request"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "handlers/users.rs",
+      "source_location": "L31",
+      "weight": 1.0,
+      "source": "handlers_users_user_detail_handler",
+      "target": "handlers_mod_send_json"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L7",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_add_default_headers",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L12",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_send_json",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L27",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_get_query_param",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L48",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_log_request",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L62",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_logguard",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L84",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_index_handler",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L93",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_health_handler",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L102",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_search_handler",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L118",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_not_found",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L131",
+      "weight": 1.0,
+      "source": "handlers_mod_rs",
+      "target": "handlers_mod_timestamp_handler",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L22",
+      "weight": 1.0,
+      "source": "handlers_mod_send_json",
+      "target": "handlers_mod_add_default_headers",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L98",
+      "weight": 1.0,
+      "source": "handlers_mod_health_handler",
+      "target": "handlers_mod_send_json",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L114",
+      "weight": 1.0,
+      "source": "handlers_mod_search_handler",
+      "target": "handlers_mod_send_json",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L122",
+      "weight": 1.0,
+      "source": "handlers_mod_not_found",
+      "target": "handlers_mod_send_json",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L142",
+      "weight": 1.0,
+      "source": "handlers_mod_timestamp_handler",
+      "target": "handlers_mod_send_json",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L106",
+      "weight": 1.0,
+      "source": "handlers_mod_search_handler",
+      "target": "handlers_mod_get_query_param",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L85",
+      "weight": 1.0,
+      "source": "handlers_mod_index_handler",
+      "target": "handlers_mod_log_request",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L94",
+      "weight": 1.0,
+      "source": "handlers_mod_health_handler",
+      "target": "handlers_mod_log_request",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L103",
+      "weight": 1.0,
+      "source": "handlers_mod_search_handler",
+      "target": "handlers_mod_log_request",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L132",
+      "weight": 1.0,
+      "source": "handlers_mod_timestamp_handler",
+      "target": "handlers_mod_log_request",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "method",
+      "confidence": "EXTRACTED",
+      "source_file": "handlers/mod.rs",
+      "source_location": "L69",
+      "weight": 1.0,
+      "source": "handlers_mod_logguard",
+      "target": "handlers_mod_logguard_drop",
+      "confidence_score": 1.0
+    }
+  ],
+  "hyperedges": []
+}
