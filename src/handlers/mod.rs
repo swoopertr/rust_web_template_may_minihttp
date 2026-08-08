@@ -1,12 +1,26 @@
 use may_minihttp::{Request, Response};
 use std::io;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 type HandlerResult = io::Result<()>;
 
+static REQUEST_COUNTER: AtomicU64 = AtomicU64::new(1);
+
+pub fn generate_request_id() -> String {
+    let count = REQUEST_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    format!("req_{}_{}", ts, count)
+}
+
 pub(crate) fn add_default_headers(rsp: &mut Response<'_>) {
     rsp.header("Content-Type: application/json");
-    rsp.header("T-k-p-100: 1");
+    rsp.header("Access-Control-Allow-Origin: *");
+    rsp.header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
+    rsp.header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Request-ID");
 }
 
 pub(crate) fn send_json<T: serde::Serialize>(
@@ -24,6 +38,31 @@ pub(crate) fn send_json<T: serde::Serialize>(
     Ok(())
 }
 
+pub(crate) fn send_error(
+    rsp: &mut Response<'_>,
+    code: usize,
+    msg: &'static str,
+    error_code: impl Into<String>,
+    message: impl Into<String>,
+    field: Option<String>,
+) -> io::Result<()> {
+    let err_payload = ApiErrorResponse {
+        error: ErrorDetails {
+            code: error_code.into(),
+            message: message.into(),
+            field,
+        },
+    };
+    send_json(rsp, code, msg, &err_payload)
+}
+
+pub(crate) fn parse_json_body<T: serde::de::DeserializeOwned>(
+    req: Request<'_, '_, '_>,
+) -> Result<T, String> {
+    let mut reader = req.body();
+    serde_json::from_reader(&mut reader).map_err(|e| e.to_string())
+}
+
 pub(crate) fn get_query_param<'a>(query: &'a str, key: &str) -> Option<&'a str> {
     for pair in query.split('&') {
         let mut parts = pair.splitn(2, '=');
@@ -34,25 +73,18 @@ pub(crate) fn get_query_param<'a>(query: &'a str, key: &str) -> Option<&'a str> 
     None
 }
 
-/// Per-handler logging helper.
-/// Can be called inside specific handlers for endpoint-specific logging.
-///
-/// # Example
-/// ```ignore
-/// pub fn my_handler(req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
-///     let _guard = log_request(&req, "my_endpoint");
-///     // ... handler logic ...
-///     Ok(())
-/// }
-/// ```
+/// Per-handler logging helper with Request ID correlation.
 pub fn log_request(req: &Request<'_, '_, '_>, endpoint: &str) -> LogGuard {
+    let req_id = generate_request_id();
     log::debug!(
-        "incoming request: {} {} -> {}",
+        "[{}] incoming request: {} {} -> {}",
+        req_id,
         req.method(),
         req.path(),
         endpoint
     );
     LogGuard {
+        req_id,
         method: req.method().to_string(),
         path: req.path().to_string(),
         start: Instant::now(),
@@ -60,6 +92,7 @@ pub fn log_request(req: &Request<'_, '_, '_>, endpoint: &str) -> LogGuard {
 }
 
 pub struct LogGuard {
+    pub req_id: String,
     method: String,
     path: String,
     start: Instant,
@@ -69,7 +102,8 @@ impl Drop for LogGuard {
     fn drop(&mut self) {
         let duration = self.start.elapsed();
         log::info!(
-            "completed: {} {} in {:?}",
+            "[{}] completed: {} {} in {:?}",
+            self.req_id,
             self.method,
             self.path,
             duration
@@ -79,13 +113,12 @@ impl Drop for LogGuard {
 
 pub mod users;
 
-use crate::models::{HealthCheck, NotFound, SearchResults, TimestampResponse};
+use crate::models::{ApiErrorResponse, ErrorDetails, HealthCheck, SearchResults, TimestampResponse};
 
 pub fn index_handler(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
     let _guard = log_request(&_req, "index");
     rsp.status_code(200, "OK");
     rsp.header("Content-Type: text/plain");
-    rsp.header("T-k-p-100: 1");
     rsp.body("Welcome to may_minihttp!");
     Ok(())
 }
@@ -116,11 +149,14 @@ pub fn search_handler(req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> Handl
 }
 
 pub fn not_found(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
-    let error = NotFound {
-        error: "Not Found".to_string(),
-    };
-    send_json(rsp, 404, "Not Found", &error)?;
-    Ok(())
+    send_error(
+        rsp,
+        404,
+        "Not Found",
+        "resource_not_found",
+        "The requested resource was not found.",
+        None,
+    )
 }
 
 /// GET /api/timestamp — returns current Unix timestamp.
@@ -141,4 +177,55 @@ pub fn timestamp_handler(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> H
     };
     send_json(rsp, 200, "OK", &ts)?;
     Ok(())
+}
+
+pub fn options_preflight_handler(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
+    rsp.status_code(204, "No Content");
+    add_default_headers(rsp);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_get_query_param_found() {
+        let query = "q=hello&limit=10";
+        assert_eq!(get_query_param(query, "q"), Some("hello"));
+        assert_eq!(get_query_param(query, "limit"), Some("10"));
+    }
+
+    #[test]
+    fn test_get_query_param_not_found() {
+        let query = "q=hello&limit=10";
+        assert_eq!(get_query_param(query, "offset"), None);
+    }
+
+    #[test]
+    fn test_get_query_param_empty_query() {
+        assert_eq!(get_query_param("", "q"), None);
+    }
+
+    #[test]
+    fn test_get_query_param_duplicate_keys_returns_first() {
+        let query = "q=first&q=second";
+        assert_eq!(get_query_param(query, "q"), Some("first"));
+    }
+
+    #[test]
+    fn test_get_query_param_value_with_equals_sign() {
+        let query = "expr=a=b";
+        // splitn(2, '=') means only the first '=' splits
+        assert_eq!(get_query_param(query, "expr"), Some("a=b"));
+    }
+
+    #[test]
+    fn test_generate_request_id_format() {
+        let id1 = generate_request_id();
+        let id2 = generate_request_id();
+        assert!(id1.starts_with("req_"));
+        // monotonic counter ensures uniqueness
+        assert_ne!(id1, id2);
+    }
 }

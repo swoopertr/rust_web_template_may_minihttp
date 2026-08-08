@@ -1,5 +1,109 @@
 # rust_web_template_may_minihttp
 
+A small Rust web API template using `may_minihttp`. Provides a minimal, well-structured example of routing, handlers, middleware, and a swap-friendly in-memory user repository.
+
+## Features
+
+- Simple router with exact, parameterized and prefix routes
+- JSON request/response helpers and API error shapes (serde)
+- In-memory `UserDb` implementing a `UserRepository` trait (easy to swap for a real DB)
+- Example middleware: request `Logger` and a simple `RateLimiter`
+- Basic endpoints: health, timestamp, search placeholder, and users CRUD
+
+## Requirements
+
+- Rust (stable, edition 2021)
+- Cargo
+
+## Build & Run
+
+Clone the repo and run:
+
+```sh
+cargo build --release
+cargo run --release
+```
+
+By default the server binds to `127.0.0.1:8080`. Change this by editing `ServerConfig::load()` or adding env-driven logic.
+
+## Routes
+
+The server exposes these routes (see `src/main.rs`):
+
+- `GET /` — index
+- `GET /health` — health check
+- `OPTIONS /` (prefix) — preflight/CORS
+- `GET /api/v1/users` — list users (`?limit=10&offset=0`)
+- `POST /api/v1/users` — create user (JSON: `{ "name": "Alice" }`)
+- `GET /api/v1/users/:id` — get user details
+- `PUT /api/v1/users/:id` — update user (JSON: `{ "name": "New" }`)
+- `DELETE /api/v1/users/:id` — delete user
+- `GET /api/v1/search?q=...` — search placeholder
+- `GET /api/v1/timestamp` — timestamp response
+
+## Examples
+
+Create a user:
+
+```sh
+curl -i -X POST http://127.0.0.1:8080/api/v1/users \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Eve"}'
+```
+
+List users:
+
+```sh
+curl http://127.0.0.1:8080/api/v1/users?limit=5&offset=0
+```
+
+Get a timestamp:
+
+```sh
+curl http://127.0.0.1:8080/api/v1/timestamp
+```
+
+## Tests
+
+Run the test suite with:
+
+```sh
+cargo test
+```
+
+Tests cover the router, the in-memory DB, handler payload (de)serialization, and middleware utilities.
+
+## Extending / Production Notes
+
+- Swap the in-memory storage by implementing the `UserRepository` trait in `src/db.rs` and replacing the initializer used by `get_user_db()`.
+- Consider a more robust router or URL parameter parsing for complex apps.
+- Improve CORS policy in `src/handlers/mod.rs::add_default_headers` for production.
+- Add configuration from environment (bind address, logging) in `src/config.rs`.
+
+## Code Layout
+
+- `src/main.rs` — application entry and route registration
+- `src/router.rs` — lightweight router implementation
+- `src/handlers/` — request handlers and shared helpers
+- `src/db.rs` — in-memory `UserDb` + `UserRepository` trait
+- `src/middleware/mod.rs` — `Logger` + `RateLimiter`
+- `src/models/mod.rs` — request/response models (serde)
+
+## License
+
+The project uses MIT/Apache-2.0 (see `LICENSE`).
+
+---
+
+If you want, I can also:
+
+- Add examples to `examples/` or a small Postman/HTTPie collection
+- Implement a `PostgresUserRepository` example
+- Harden CORS and logging configuration
+
+Happy to continue — tell me which next step you prefer.
+# rust_web_template_may_minihttp
+
 A boilerplate Rust web application using [may_minihttp](https://github.com/Xudong-Huang/may_minihttp).
 
 ## Overview

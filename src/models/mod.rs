@@ -1,4 +1,27 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ErrorDetails {
+    pub code: String,
+    pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ApiErrorResponse {
+    pub error: ErrorDetails,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CreateUserPayload {
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UpdateUserPayload {
+    pub name: Option<String>,
+}
 
 #[derive(Debug, Serialize)]
 pub struct UserList {
@@ -7,7 +30,7 @@ pub struct UserList {
     pub offset: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct User {
     pub id: String,
     pub name: String,
@@ -23,11 +46,6 @@ pub struct SearchResults {
 #[derive(Debug, Serialize)]
 pub struct HealthCheck {
     pub status: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct NotFound {
-    pub error: String,
 }
 
 #[derive(Debug, Serialize)]
