@@ -63,6 +63,64 @@ Get a timestamp:
 curl http://127.0.0.1:8080/api/v1/timestamp
 ```
 
+## gRPC (Service-to-Service Internal Communication)
+
+In addition to the HTTP edge API above, this service exposes a **gRPC server**
+for internal, service-to-service communication between peers. gRPC runs over
+HTTP/2 with protobuf payloads and is typically preferred for in-cluster traffic
+where both endpoints are controlled by the same org.
+
+The gRPC and HTTP layers share the same business logic via the library crate
+(`crate::db::get_user_db`, `crate::models`), so there is a single source of
+truth for user records. They run as **separate binaries** because `may_minihttp`
+uses the `may` coroutine runtime while `tonic` (gRPC) uses `tokio`; the two
+runtimes do not share an executor.
+
+### Starting the gRPC server
+
+```sh
+cargo run --bin grpc_server            # default: 127.0.0.1:50051
+GRPC_BIND_ADDR=127.0.0.1:50051 cargo run --bin grpc_server
+```
+
+### Proto definition
+
+The contract lives in [`proto/internal.proto`](proto/internal.proto)
+(`protoc` is provided automatically via the `protoc-bin-vendored` build
+dependency, so no system protoc is required). It defines two services:
+
+- `UserService` — `GetUser`, `ListUsers`, `CreateUser`, `UpdateUser`, `DeleteUser`
+- `InternalService` — `HealthCheck`, `GetTimestamp`
+
+### Calling a peer service (gRPC client)
+
+`src/grpc/client.rs` provides `UserManagementClient` and `InternalClient`,
+which translate between protobuf wire types and the shared `crate::models`
+types so callers can use the same domain objects as the HTTP layer:
+
+```rust,no_run
+use rust_web_template_may_minihttp::grpc::client::UserManagementClient;
+use rust_web_template_may_minihttp::grpc::proto;
+
+# #[tokio::main]
+# async fn main() -> Result<(), Box<dyn std::error::Error>> {
+let mut client = UserManagementClient::connect("http://127.0.0.1:50051").await?;
+let user = client.create_user("Alice").await?;
+let fetched = client.get_user(&user.id).await?.unwrap();
+assert_eq!(fetched.name, "Alice");
+# Ok(())
+# }
+```
+
+### Environment variables
+
+| Variable        | Description                 | Default           |
+|-----------------|-----------------------------|-------------------|
+| `BIND_ADDR`     | HTTP edge bind address      | `127.0.0.1:8080`  |
+| `GRPC_BIND_ADDR`| gRPC (internal) bind addr   | `127.0.0.1:50051`|
+| `LOG_GLOBAL`    | `0` disables global logging | `1`               |
+| `LOG_LEVEL`     | `debug`/`info`/`warn`       | `info`            |
+
 ## Tests
 
 Run the test suite with:
@@ -71,7 +129,9 @@ Run the test suite with:
 cargo test
 ```
 
-Tests cover the router, the in-memory DB, handler payload (de)serialization, and middleware utilities.
+Tests cover the router, the in-memory DB, handler payload (de)serialization,
+middleware utilities, and the gRPC service/client (in-process tonic server +
+client round-trips).
 
 ## Extending / Production Notes
 

@@ -276,21 +276,22 @@ mod tests {
     }
 
     #[test]
-    fn test_log_config_from_env_defaults() {
+    fn test_log_config_from_env() {
+        // Defaults: env vars absent.
         std::env::remove_var("LOG_LEVEL");
         std::env::remove_var("LOG_NAME");
         let cfg = LogConfig::from_env();
         assert_eq!(cfg.level, LogLevel::Info);
         assert_eq!(cfg.name, "log");
-    }
 
-    #[test]
-    fn test_log_config_from_env_custom() {
+        // Custom: env vars present.
         std::env::set_var("LOG_LEVEL", "debug");
         std::env::set_var("LOG_NAME", "myapi");
         let cfg = LogConfig::from_env();
         assert_eq!(cfg.level, LogLevel::Debug);
         assert_eq!(cfg.name, "myapi");
+
+        // Restore so parallel tests stay deterministic.
         std::env::remove_var("LOG_LEVEL");
         std::env::remove_var("LOG_NAME");
     }
