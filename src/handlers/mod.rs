@@ -29,9 +29,8 @@ pub(crate) fn send_json<T: serde::Serialize>(
     msg: &'static str,
     data: &T,
 ) -> io::Result<()> {
-    let json = serde_json::to_string(data).map_err(|e| {
-        io::Error::other(format!("JSON serialize error: {}", e))
-    })?;
+    let json = serde_json::to_string(data)
+        .map_err(|e| io::Error::other(format!("JSON serialize error: {}", e)))?;
     rsp.status_code(code, msg);
     add_default_headers(rsp);
     rsp.body_vec(json.into_bytes());
@@ -113,7 +112,9 @@ impl Drop for LogGuard {
 
 pub mod users;
 
-use crate::models::{ApiErrorResponse, ErrorDetails, HealthCheck, SearchResults, TimestampResponse};
+use crate::models::{
+    ApiErrorResponse, ErrorDetails, HealthCheck, SearchResults, TimestampResponse,
+};
 
 pub fn index_handler(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
     let _guard = log_request(&_req, "index");
@@ -179,7 +180,10 @@ pub fn timestamp_handler(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> H
     Ok(())
 }
 
-pub fn options_preflight_handler(_req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
+pub fn options_preflight_handler(
+    _req: Request<'_, '_, '_>,
+    rsp: &mut Response<'_>,
+) -> HandlerResult {
     rsp.status_code(204, "No Content");
     add_default_headers(rsp);
     Ok(())

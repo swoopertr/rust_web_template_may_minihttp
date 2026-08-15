@@ -56,11 +56,7 @@ impl Router {
         self
     }
 
-    pub fn handle(
-        &self,
-        req: Request<'_, '_, '_>,
-        rsp: &mut Response<'_>,
-    ) -> io::Result<()> {
+    pub fn handle(&self, req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> io::Result<()> {
         let method = req.method();
         let path = req.path().split('?').next().unwrap_or("/");
 
@@ -249,4 +245,3 @@ mod tests {
         assert!(router.fallback.is_none());
     }
 }
-

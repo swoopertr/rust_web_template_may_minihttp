@@ -23,21 +23,13 @@ impl AppHandler {
         self
     }
 
-    pub fn handle(
-        &self,
-        req: Request<'_, '_, '_>,
-        rsp: &mut Response<'_>,
-    ) -> io::Result<()> {
+    pub fn handle(&self, req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> io::Result<()> {
         self.router.handle(req, rsp)
     }
 }
 
 impl HttpService for AppHandler {
-    fn call(
-        &mut self,
-        req: Request<'_, '_, '_>,
-        rsp: &mut Response<'_>,
-    ) -> io::Result<()> {
+    fn call(&mut self, req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> io::Result<()> {
         let method = req.method().to_string();
         let path = req.path().to_string();
 
@@ -51,12 +43,7 @@ impl HttpService for AppHandler {
         if self.log_global {
             let elapsed = start.elapsed();
             match &result {
-                Ok(()) => log::info!(
-                    "[global] {} {} completed in {:?}",
-                    method,
-                    path,
-                    elapsed,
-                ),
+                Ok(()) => log::info!("[global] {} {} completed in {:?}", method, path, elapsed,),
                 Err(e) => log::error!(
                     "[global] {} {} failed in {:?}: {}",
                     method,

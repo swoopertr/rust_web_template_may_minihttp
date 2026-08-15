@@ -9,11 +9,11 @@
 
 use std::time::Duration;
 
+use tokio::sync::oneshot;
 use tonic::transport::Server;
 use tonic::{Request, Response, Status};
-use tokio::sync::oneshot;
 
-use rust_web_template_may_minihttp::db::{UserRepository, UserDb};
+use rust_web_template_may_minihttp::db::{UserDb, UserRepository};
 use rust_web_template_may_minihttp::grpc::hub::GrpcClientHub;
 use rust_web_template_may_minihttp::grpc::proto::internal_service_server::InternalService;
 use rust_web_template_may_minihttp::grpc::proto::user_service_server::UserService;
@@ -229,7 +229,9 @@ fn grpc_hub_not_found_maps_to_status() {
     let (target, _shutdown) = spawn_server();
     let hub = GrpcClientHub::connect(&target).expect("hub connect");
 
-    let err = hub.get_user("does-not-exist").expect_err("should be not found");
+    let err = hub
+        .get_user("does-not-exist")
+        .expect_err("should be not found");
     assert_eq!(tonic::Code::NotFound, err.code());
 
     let _ = _shutdown.send(());

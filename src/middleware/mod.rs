@@ -139,11 +139,7 @@ pub struct LoggedService<S> {
 }
 
 impl<S: HttpService> HttpService for LoggedService<S> {
-    fn call(
-        &mut self,
-        req: Request<'_, '_, '_>,
-        rsp: &mut Response<'_>,
-    ) -> io::Result<()> {
+    fn call(&mut self, req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> io::Result<()> {
         let method = req.method().to_string();
         let path = req.path().to_string();
         let start = Instant::now();

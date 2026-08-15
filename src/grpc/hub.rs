@@ -10,6 +10,11 @@
 //! the edge starts even when upstream microservices are not yet available —
 //! individual RPC failures surface to the caller rather than at boot.
 
+// `tonic::Status` is large (it carries metadata + a `Bytes` buffer) and is the
+// canonical error type returned by generated tonic clients. Returning it by
+// value here is the idiomatic tonic pattern, so silence the lint for the module.
+#![allow(clippy::result_large_err)]
+
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -17,9 +22,9 @@ use tonic::transport::{Channel, Endpoint};
 use tonic::{Code, Request, Status};
 
 use crate::grpc::proto::{
-    internal_service_client::InternalServiceClient,
-    user_service_client::UserServiceClient, CreateUserRequest, DeleteUserRequest,
-    GetTimestampRequest, GetUserRequest, HealthCheckRequest, ListUsersRequest, UpdateUserRequest,
+    internal_service_client::InternalServiceClient, user_service_client::UserServiceClient,
+    CreateUserRequest, DeleteUserRequest, GetTimestampRequest, GetUserRequest, HealthCheckRequest,
+    ListUsersRequest, UpdateUserRequest,
 };
 use crate::models::User;
 
@@ -46,7 +51,14 @@ impl GrpcClientHub {
             .enable_all()
             .build()?;
 
-        let channel = Endpoint::from_shared(addr.to_string())?.connect_lazy();
+        // `Endpoint::connect_lazy` registers a background connection worker via
+        // `tokio::spawn`, which requires an active tokio runtime context. We are
+        // constructing the hub from a non-tokio context (a may coroutine), so the
+        // spawn must happen on the hub's own runtime.
+        let channel = rt.block_on(async {
+            let endpoint = Endpoint::from_shared(addr.to_string())?;
+            Ok::<_, Box<dyn std::error::Error + Send + Sync>>(endpoint.connect_lazy())
+        })?;
 
         Ok(Self {
             rt,
@@ -84,7 +96,10 @@ impl GrpcClientHub {
                 .into_inner()
                 .users
                 .into_iter()
-                .map(|u| User { id: u.id, name: u.name })
+                .map(|u| User {
+                    id: u.id,
+                    name: u.name,
+                })
                 .collect())
         })
     }
@@ -93,13 +108,11 @@ impl GrpcClientHub {
         let mut client = UserServiceClient::new(self.channel.clone());
         let id = id.to_string();
         self.call(async move {
-            let resp = client
-                .get_user(Request::new(GetUserRequest { id }))
-                .await?;
-            Ok(resp
-                .into_inner()
-                .user
-                .map(|u| User { id: u.id, name: u.name }))
+            let resp = client.get_user(Request::new(GetUserRequest { id })).await?;
+            Ok(resp.into_inner().user.map(|u| User {
+                id: u.id,
+                name: u.name,
+            }))
         })
     }
 
@@ -114,7 +127,10 @@ impl GrpcClientHub {
                 .into_inner()
                 .user
                 .ok_or_else(|| Status::internal("create_user returned no user"))?;
-            Ok(User { id: u.id, name: u.name })
+            Ok(User {
+                id: u.id,
+                name: u.name,
+            })
         })
     }
 
@@ -126,10 +142,10 @@ impl GrpcClientHub {
             let resp = client
                 .update_user(Request::new(UpdateUserRequest { id, name }))
                 .await?;
-            Ok(resp
-                .into_inner()
-                .user
-                .map(|u| User { id: u.id, name: u.name }))
+            Ok(resp.into_inner().user.map(|u| User {
+                id: u.id,
+                name: u.name,
+            }))
         })
     }
 

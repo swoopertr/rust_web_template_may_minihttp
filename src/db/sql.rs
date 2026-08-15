@@ -93,13 +93,11 @@ impl SqlUserRepository {
 impl UserRepository for SqlUserRepository {
     fn list_users(&self, limit: usize, offset: usize) -> Vec<User> {
         self.block_on(async {
-            let rows = sqlx::query(
-                "SELECT id, name FROM users ORDER BY id ASC LIMIT ? OFFSET ?",
-            )
-            .bind(limit as i64)
-            .bind(offset as i64)
-            .fetch_all(&self.pool)
-            .await?;
+            let rows = sqlx::query("SELECT id, name FROM users ORDER BY id ASC LIMIT ? OFFSET ?")
+                .bind(limit as i64)
+                .bind(offset as i64)
+                .fetch_all(&self.pool)
+                .await?;
 
             Ok(rows.iter().map(row_to_user).collect())
         })

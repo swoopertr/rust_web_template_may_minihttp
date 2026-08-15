@@ -27,8 +27,8 @@ pub struct DatabaseConfig {
 
 impl DatabaseConfig {
     pub fn load() -> Self {
-        let url = std::env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "sqlite:data/app.db".to_string());
+        let url =
+            std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite:data/app.db".to_string());
         let seed = std::env::var("DATABASE_SEED")
             .map(|v| v != "0" && !v.eq_ignore_ascii_case("false"))
             .unwrap_or(true);

@@ -8,9 +8,7 @@
 use may_minihttp::{Request, Response};
 use tonic::Status;
 
-use super::{
-    get_query_param, log_request, parse_json_body, send_error, send_json, HandlerResult,
-};
+use super::{get_query_param, log_request, parse_json_body, send_error, send_json, HandlerResult};
 use crate::grpc::hub::{self, status_to_http_code};
 use crate::models::{CreateUserPayload, UpdateUserPayload, UserList};
 
@@ -92,7 +90,11 @@ pub fn create_user_handler(req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> 
 pub fn user_detail_handler(req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
     let _guard = log_request(&req, "user_detail");
     let path = req.path().split('?').next().unwrap_or("/");
-    let id = path.trim_end_matches('/').split('/').last().unwrap_or("unknown");
+    let id = path
+        .trim_end_matches('/')
+        .split('/')
+        .next_back()
+        .unwrap_or("unknown");
 
     match hub::get().get_user(id) {
         Ok(Some(user)) => {
@@ -117,7 +119,7 @@ pub fn update_user_handler(req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> 
     let id = path
         .trim_end_matches('/')
         .split('/')
-        .last()
+        .next_back()
         .unwrap_or("unknown")
         .to_string();
 
@@ -168,7 +170,11 @@ pub fn update_user_handler(req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> 
 pub fn delete_user_handler(req: Request<'_, '_, '_>, rsp: &mut Response<'_>) -> HandlerResult {
     let _guard = log_request(&req, "delete_user");
     let path = req.path().split('?').next().unwrap_or("/");
-    let id = path.trim_end_matches('/').split('/').last().unwrap_or("unknown");
+    let id = path
+        .trim_end_matches('/')
+        .split('/')
+        .next_back()
+        .unwrap_or("unknown");
 
     match hub::get().delete_user(id) {
         Ok(true) => {

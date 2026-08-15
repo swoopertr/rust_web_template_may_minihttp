@@ -1,4 +1,4 @@
-use rust_web_template_may_minihttp::db::{UserRepository, UserDb};
+use rust_web_template_may_minihttp::db::{UserDb, UserRepository};
 
 #[test]
 fn test_user_db_crud_operations() {

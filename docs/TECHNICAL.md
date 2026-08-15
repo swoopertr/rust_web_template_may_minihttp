@@ -2,21 +2,39 @@
 
 ## Overview
 
-`rust_web_template_may_minihttp` is a concise Rust web API template using the `may_minihttp` HTTP service. It demonstrates a minimal but practical architecture for building CRUD-style APIs with clear extension points (middleware, storage backend, routing).
+`rust_web_template_may_minihttp` is a Rust **HTTP edge / API gateway** template.
+Public traffic arrives at an `may_minihttp` HTTP server, which proxies domain
+requests to inner microservices over gRPC (`tonic`). The gRPC server
+implementations live in separate projects; this crate provides the HTTP edge,
+the gRPC *client*, and the shared storage/data library that those inner
+microservices build on.
 
 Goals:
-- Simple, readable code for teaching and bootstrapping small services
-- Clear abstractions for swapping storage and adding middleware
-- Test coverage for core components (router, db, handlers, middleware)
+- Simple, readable gateway code for teaching and bootstrapping small-ish edge services
+- Clean abstractions for runtime bridging (may ↔ tokio), middleware, and proxying
+- Shared library code (models, `UserRepository`) reusable by inner-service projects
+- Test coverage for core components (router, db, handlers, gRPC client hub)
 
 ## High-level Architecture
 
-- Entry point: `src/main.rs` — builds `Router`, registers routes and starts the server.
-- Router: `src/router.rs` — lightweight router supporting exact, parameterized (`:id` or `{id}`) and prefix routes, plus fallback handlers.
-- Handlers: `src/handlers/*` — endpoint implementations and shared utilities (JSON helpers, error formatting, CORS headers, request logging).
-- Models: `src/models/mod.rs` — types used for request/response payloads and error shapes (serde-annotated).
-- Storage: `src/db.rs` — `UserRepository` trait + in-memory `UserDb` implementation; global `OnceLock` provider `get_user_db()`.
-- Middleware: `src/middleware/mod.rs` — `Logger` wrapper and a simple `RateLimiter` component.
+- Entry point: `src/main.rs` — loads `ServerConfig`, initializes the gRPC client
+  hub, builds the `Router`, registers routes, and starts the `may_minihttp` server.
+- Router: `src/router.rs` — lightweight router supporting exact, parameterized
+  (`:id` or `{id}`) and prefix routes, plus fallback handlers.
+- Handlers: `src/handlers/*` — endpoint implementations and shared utilities
+  (JSON helpers, error formatting, CORS headers, request logging). User handlers
+  are thin HTTP→gRPC proxies.
+- gRPC client hub: `src/grpc/hub.rs` — `GrpcClientHub` owns a private tokio
+  runtime and exposes synchronous methods so may handlers can call upstream
+  `UserService`/`InternalService` microservices; initialized process-wide via
+  `hub::init` and accessed via `hub::get`.
+- Models: `src/models/mod.rs` — shared domain + API response/error types (serde).
+- Storage (shared library): `src/db/` — `UserRepository` trait + in-memory
+  `UserDb` and `SqlUserRepository`; reused by inner-service projects. The edge
+  itself does not persist user data.
+- Middleware: `src/middleware/mod.rs` — `Logger` wrapper and a `RateLimiter`.
+- gRPC: `src/grpc/` — outbound client only (`hub` + generated `proto`); the
+  protobuf contract is compiled in `build.rs` (`protoc-bin-vendored`).
 
 ## Components
 
@@ -44,10 +62,14 @@ Limitations:
   - `search_handler` — `GET /api/v1/search?q=...` (placeholder)
   - `timestamp_handler` — `GET /api/v1/timestamp`
   - CORS preflight: `options_preflight_handler`
-  - Users CRUD: `users_handler`, `create_user_handler`, `user_detail_handler`, `update_user_handler`, `delete_user_handler`
+  - Users CRUD (proxy to the inner `UserService` via `GrpcClientHub`):
+    `users_handler`, `create_user_handler`, `user_detail_handler`,
+    `update_user_handler`, `delete_user_handler`. Upstream `tonic::Status`
+    codes are mapped to HTTP statuses (e.g. `NOT_FOUND`→404, other→502).
 
 Behavior notes:
-- `create_user_handler` validates non-empty `name` and returns `201 Created` with `Location` header.
+- `create_user_handler` validates a non-empty `name` client-side and returns
+  `201 Created` with a `Location` header when the upstream service accepts it.
 - `update_user_handler` accepts partial updates via `UpdateUserPayload`.
 
 ### Models (`src/models/mod.rs`)
@@ -58,11 +80,21 @@ Behavior notes:
 - `ApiErrorResponse` / `ErrorDetails` — structured errors with optional `field`
 - Misc: `UserList`, `SearchResults`, `HealthCheck`, `TimestampResponse`
 
-### Storage / DB (`src/db.rs`)
+### Storage / DB (`src/db/`)
+
+This module is **shared library code** for inner microservice projects. The HTTP
+edge itself is a stateless gateway — it forwards user requests to the upstream
+`UserService` gRPC microservice via `GrpcClientHub` and does not call
+`get_user_db()` directly. Implement or run a real `UserService` in a separate
+project to serve data.
 
 - Trait: `UserRepository` defines the interface for user persistence (list, get, create, update, delete).
-- Default implementation: `UserDb` — in-memory HashMap protected by `RwLock` and an `AtomicU64` for incremental IDs.
-- Global accessor: `get_user_db()` returns a `&'static dyn UserRepository` backed by a `OnceLock<UserDb>::get_or_init(UserDb::new_seeded)`.
+- Default implementations: `UserDb` — in-memory `HashMap` behind `RwLock` + an `AtomicU64`
+  for incremental IDs; and `SqlUserRepository` — backed by the sqlx `any` driver
+  (SQLite file/`memory:` and Postgres), with in-memory SQLite pinned to a single
+  connection so migrations are visible across uses.
+- Global accessor: `get_user_db()` returns a `&'static dyn UserRepository` backed
+  by a `OnceLock`, initialized once via `init_user_db()` at microservice startup.
 
 Thread-safety:
 - `UserDb` uses `Arc<RwLock<HashMap<...>>>` for concurrent access and `AtomicU64` for ID generation.
@@ -79,33 +111,40 @@ Usage patterns:
 - Global: wrap the entire router/service to log all requests with a single logging boundary.
 - Per-endpoint: use `log_request()` + `LogGuard` for endpoint-local, RAII-style timing and logging.
 
-### gRPC / Service-to-Service Internal Communication (`src/grpc/`, `proto/internal.proto`, `src/bin/grpc_server.rs`)
+### gRPC / Client Hub to Inner Microservices (`src/grpc/`, `proto/internal.proto`)
 
-`tonic` (tokio-based) provides the gRPC layer for internal peer-to-peer calls; `may_minihttp`
-uses the `may` runtime, so the gRPC server ships as a **separate binary** rather than inside the
-HTTP process (the two runtimes do not share an executor). Both binaries link the same library
-crate, so `UserService`/`InternalService` reuse the shared `UserRepository` trait and
-`get_user_db()`, keeping user state a single source of truth per process.
+This process is the **HTTP edge / gateway**. It does not run a gRPC *server*;
+instead it forwards domain requests to inner microservices (e.g. an inner
+`UserService`) over gRPC using a `tonic` client. The gRPC server implementations
+live in **separate microservice projects** that consume the shared
+`proto/internal.proto` contract.
 
-- `proto/internal.proto` — protobuf contract (compiled at build time via `build.rs`). Defines
-  `UserService` (CRUD) and `InternalService` (`HealthCheck`, `GetTimestamp`). `protoc` is supplied
-  by the `protoc-bin-vendored` build dependency (no system protoc needed).
+Because `may_minihttp` runs on the `may` runtime while `tonic` is `tokio`-based
+(the two runtimes do not share an executor), `GrpcClientHub` (in
+`src/grpc/hub.rs`) owns a private multi-thread tokio runtime. It exposes
+**synchronous** methods that may handlers drive via `Runtime::block_on`, so HTTP
+handlers can call upstream microservices with ordinary synchronous call sites.
+The upstream channel is created lazily (`Endpoint::connect_lazy`), so the edge
+boots even when upstream microservices are not yet reachable and tonic
+auto-reconnects.
+
+- `proto/internal.proto` — protobuf contract (compiled at build time via
+  `build.rs`, with a vendored `protoc` — no system protoc needed). Defines
+  `UserService` (CRUD) and `InternalService` (`HealthCheck`, `GetTimestamp`).
 - `src/grpc/proto.rs` — `tonic::include_proto!` re-export of the generated types.
-- `src/grpc/service.rs` — `UserServiceImpl` and `InternalServiceImpl` (tonic `Service` trait
-  implementations) that delegate to `get_user_db()` and map between `crate::models::User` and the
-  protobuf `User`.
-- `src/grpc/client.rs` — `UserManagementClient` and `InternalClient` for **outgoing** gRPC calls,
-  translating responses back into `crate::models` types.
-- `src/bin/grpc_server.rs` — tokio entry point: loads `ServerConfig`, binds the gRPC listener,
-  registers both services and serves.
-- `src/config.rs` — `GRPC_BIND_ADDR` (default `127.0.0.1:50051`), also `BIND_ADDR` for HTTP.
+- `src/grpc/hub.rs` — `GrpcClientHub` (owns the tokio runtime + lazy upstream
+  channel), a process-wide `init`/`get` registry, and a `status_to_http_code`
+  helper that maps upstream `tonic::Status` codes to HTTP status codes.
+- `src/config.rs` — `USER_SERVICE_ADDR` (default `http://127.0.0.1:50051`) names
+  the upstream `UserService` target; `BIND_ADDR` is the public HTTP bind.
 
-Service mapping (gRPC ↔ shared store):
-- `CreateUser` → `UserRepository::create_user` (validates non-empty name).
-- `GetUser` → `get_user`; returns `NOT_FOUND` when absent.
-- `ListUsers` → `list_users(limit, offset)` with an accurate `total` computed from the full set.
-- `UpdateUser` → `update_user` with optional name (partial update); `NOT_FOUND` when absent.
-- `DeleteUser` → `delete_user`; `NOT_FOUND` when the user was already absent.
+HTTP → gRPC proxy mapping:
+- `GET /api/v1/users` → `UserService::ListUsers`
+- `GET /api/v1/users/:id` → `UserService::GetUser` (`NOT_FOUND` → 404)
+- `POST /api/v1/users` → `UserService::CreateUser` (returns `201` + `Location`)
+- `PUT /api/v1/users/:id` → `UserService::UpdateUser` (`NOT_FOUND` → 404)
+- `DELETE /api/v1/users/:id` → `UserService::DeleteUser` (`NOT_FOUND` → 404)
+- Any other upstream gRPC status → `502 Bad Gateway`
 
 ## API Reference
 
@@ -166,14 +205,19 @@ Error response shape example:
 
 ## Deployment & Production Considerations
 
-- Replace in-memory `UserDb` with a persistent repository for real deployments.
-- Run the gRPC server as a separate process (`cargo run --bin grpc_server`) behind an internal
-  network listener; because it uses tokio while the HTTP edge uses `may`, the two do not share a
-  process. With a real shared `UserRepository` (e.g. PostgreSQL), both binaries then operate on
-  the same backing store.
+- The edge is a stateless gateway: user state lives in separate inner microservice
+  projects (e.g. an inner `UserService` gRPC server). Run those alongside the edge.
+- `USER_SERVICE_ADDR` points the edge at the upstream `UserService`. With a real
+  shared `UserRepository` (e.g. PostgreSQL), inner microservices operate on the
+  same backing store; the edge only forwards.
 - Harden CORS rules in `add_default_headers` instead of the current permissive wildcard.
-- Add configuration for bind address, TLS, and logging via environment variables or a config file.
-- Consider using a production-ready async runtime and HTTP server for high throughput.
+- Add a `/metrics` endpoint (Prometheus) and switch `log`/`env_logger` to `tracing`
+  + OpenTelemetry for distributed tracing (propagate request IDs across HTTP→gRPC).
+- Add auth middleware (e.g. JWT validation) at the edge before proxying.
+- Add graceful shutdown of the `may_minihttp` server on `SIGINT`/`SIGTERM` so
+  orchestrators (k8s) can terminate pods cleanly.
+- Consider a production-ready async HTTP runtime for very high throughput; the
+  `may` runtime is retained here for small/medium edge workloads.
 
 ## Concurrency & Performance Notes
 
@@ -198,17 +242,21 @@ Error response shape example:
 ## File Map
 
 - `src/main.rs` — bootstrap and route registration (HTTP edge)
-- `src/bin/grpc_server.rs` — tokio entry point for the gRPC internal server
+- `src/handler.rs` — top-level `HttpService` (global request logging)
 - `src/router.rs` — router implementation and tests
-- `src/handlers/mod.rs` — shared helper functions and simple endpoints
-- `src/handlers/users.rs` — users CRUD handlers
-- `src/db.rs` — `UserRepository` trait and `UserDb` implementation
-- `src/middleware/mod.rs` — middleware implementations and tests
-- `src/models/mod.rs` — serde models and API types
-- `src/grpc/` — gRPC service impls, client helpers, and generated proto types
+- `src/handlers/mod.rs` — shared helpers (JSON send/error, CORS, request logging)
+- `src/handlers/users.rs` — proxy handlers that forward to the inner `UserService` via gRPC
+- `src/db/mod.rs` — `UserRepository` trait + `DatabaseConfig`/`DbBackend` + `init_user_db`/`get_user_db`
+- `src/db/memory.rs` — in-memory `UserDb` (shared library; used by inner-service projects and tests)
+- `src/db/sql.rs` — `SqlUserRepository` backed by the sqlx `any` driver (shared library)
+- `src/middleware/mod.rs` — `Logger` decorator + `RateLimiter` and tests
+- `src/models/mod.rs` — serde domain + API response/error types
+- `src/grpc/mod.rs` — gRPC client module (proto + hub)
+- `src/grpc/hub.rs` — `GrpcClientHub`, process-wide `init`/`get` registry, status→HTTP mapping
+- `src/grpc/proto.rs` — `tonic::include_proto!` re-export of generated proto types
 - `proto/internal.proto` — protobuf contract for `UserService` and `InternalService`
 - `build.rs` — compiles the protobuf contract (vendored protoc)
-- `tests/` — integration-style tests and unit tests
+- `tests/` — unit + integration tests (gRPC client tested against an in-process server)
 
 ## Questions & Next Steps
 
