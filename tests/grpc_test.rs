@@ -1,168 +1,248 @@
-use rust_web_template_may_minihttp::db::{init_user_db, DatabaseConfig, DbInitError};
-use rust_web_template_may_minihttp::grpc::proto::{
-    internal_service_client::InternalServiceClient,
-    internal_service_server::InternalServiceServer, user_service_client::UserServiceClient,
-    user_service_server::UserServiceServer, CreateUserRequest, DeleteUserRequest,
-    GetTimestampRequest, GetUserRequest, HealthCheckRequest, ListUsersRequest,
-    UpdateUserRequest,
-};
-use rust_web_template_may_minihttp::grpc::service::{InternalServiceImpl, UserServiceImpl};
-use rust_web_template_may_minihttp::grpc::client::{InternalClient, UserManagementClient};
-use tonic::Request;
+//! Integration tests for the edge's gRPC **client** hub.
+//!
+//! This crate is the HTTP edge / gateway: it ships only the gRPC *client*
+//! (outgoing calls to inner microservices). The gRPC **server** lives in a
+//! separate inner-microservice project. These tests therefore stand up a
+//! minimal in-process `tonic` server — backed by the shared in-memory
+//! [`UserDb`] — purely to exercise the [`GrpcClientHub`] synchronous forwarding
+//! facade. The server is test-only; it is not part of this crate's binary.
 
-fn init_test_db() {
-    let config = DatabaseConfig {
-        url: "memory".to_string(),
-        seed: false,
-    };
-    match init_user_db(&config) {
-        Ok(()) | Err(DbInitError::AlreadyInitialized) => {}
-        Err(e) => panic!("failed to initialize test database: {e}"),
+use std::time::Duration;
+
+use tonic::transport::Server;
+use tonic::{Request, Response, Status};
+use tokio::sync::oneshot;
+
+use rust_web_template_may_minihttp::db::{UserRepository, UserDb};
+use rust_web_template_may_minihttp::grpc::hub::GrpcClientHub;
+use rust_web_template_may_minihttp::grpc::proto::internal_service_server::InternalService;
+use rust_web_template_may_minihttp::grpc::proto::user_service_server::UserService;
+use rust_web_template_may_minihttp::grpc::proto::{
+    internal_service_server::InternalServiceServer, user_service_server::UserServiceServer,
+    CreateUserRequest, CreateUserResponse, DeleteUserRequest, DeleteUserResponse,
+    GetTimestampRequest, GetTimestampResponse, GetUserRequest, GetUserResponse, HealthCheckRequest,
+    HealthCheckResponse, ListUsersRequest, ListUsersResponse, UpdateUserRequest,
+    UpdateUserResponse, User as PbUser,
+};
+use rust_web_template_may_minihttp::models::User as ModelUser;
+
+#[derive(Clone)]
+struct TestUserService {
+    db: UserDb,
+}
+
+impl TestUserService {
+    fn new() -> Self {
+        Self { db: UserDb::new() }
+    }
+    fn to_pb(u: &ModelUser) -> PbUser {
+        PbUser {
+            id: u.id.clone(),
+            name: u.name.clone(),
+        }
     }
 }
 
-fn bind() -> (tokio::net::TcpListener, std::net::SocketAddr) {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    listener.set_nonblocking(true).unwrap();
-    let tokio_listener = tokio::net::TcpListener::from_std(listener).unwrap();
-    let addr = tokio_listener.local_addr().unwrap();
-    (tokio_listener, addr)
+#[tonic::async_trait]
+impl UserService for TestUserService {
+    async fn get_user(
+        &self,
+        request: Request<GetUserRequest>,
+    ) -> Result<Response<GetUserResponse>, Status> {
+        let id = request.into_inner().id;
+        match self.db.get_user(&id) {
+            Some(u) => Ok(Response::new(GetUserResponse {
+                user: Some(Self::to_pb(&u)),
+            })),
+            None => Err(Status::not_found(format!("user {id} not found"))),
+        }
+    }
+
+    async fn list_users(
+        &self,
+        request: Request<ListUsersRequest>,
+    ) -> Result<Response<ListUsersResponse>, Status> {
+        let r = request.into_inner();
+        let users = self
+            .db
+            .list_users(r.limit as usize, r.offset as usize)
+            .into_iter()
+            .map(|u| Self::to_pb(&u))
+            .collect();
+        Ok(Response::new(ListUsersResponse {
+            users,
+            total: self.db.count_users() as u32,
+        }))
+    }
+
+    async fn create_user(
+        &self,
+        request: Request<CreateUserRequest>,
+    ) -> Result<Response<CreateUserResponse>, Status> {
+        let name = request.into_inner().name;
+        if name.trim().is_empty() {
+            return Err(Status::invalid_argument("name must not be empty"));
+        }
+        let u = self.db.create_user(&name);
+        Ok(Response::new(CreateUserResponse {
+            user: Some(Self::to_pb(&u)),
+        }))
+    }
+
+    async fn update_user(
+        &self,
+        request: Request<UpdateUserRequest>,
+    ) -> Result<Response<UpdateUserResponse>, Status> {
+        let inner = request.into_inner();
+        if let Some(ref name) = inner.name {
+            if name.trim().is_empty() {
+                return Err(Status::invalid_argument("name must not be empty"));
+            }
+        }
+        match self.db.update_user(&inner.id, inner.name.as_deref()) {
+            Some(u) => Ok(Response::new(UpdateUserResponse {
+                user: Some(Self::to_pb(&u)),
+            })),
+            None => Err(Status::not_found(format!("user {} not found", inner.id))),
+        }
+    }
+
+    async fn delete_user(
+        &self,
+        request: Request<DeleteUserRequest>,
+    ) -> Result<Response<DeleteUserResponse>, Status> {
+        let id = request.into_inner().id;
+        Ok(Response::new(DeleteUserResponse {
+            deleted: self.db.delete_user(&id),
+        }))
+    }
 }
 
-#[tokio::test]
-async fn grpc_user_service_end_to_end() {
-    init_test_db();
-    let (listener, addr) = bind();
+#[derive(Clone, Default)]
+struct TestInternalService;
 
-    tokio::spawn(
-        tonic::transport::Server::builder()
-            .add_service(UserServiceServer::new(UserServiceImpl::new()))
-            .add_service(InternalServiceServer::new(InternalServiceImpl::new()))
-            .serve_with_incoming(tokio_stream::wrappers::TcpListenerStream::new(
-                listener,
-            )),
-    );
-
-    let mut client = UserServiceClient::connect(format!("http://{addr}"))
-        .await
-        .unwrap();
-
-    let created = client
-        .create_user(Request::new(CreateUserRequest {
-            name: "S2S User".into(),
+#[tonic::async_trait]
+impl InternalService for TestInternalService {
+    async fn health_check(
+        &self,
+        _request: Request<HealthCheckRequest>,
+    ) -> Result<Response<HealthCheckResponse>, Status> {
+        Ok(Response::new(HealthCheckResponse {
+            ok: true,
+            status: "ok".to_string(),
         }))
-        .await
-        .unwrap();
-    let id = created.into_inner().user.unwrap().id;
+    }
 
-    let got = client
-        .get_user(Request::new(GetUserRequest { id: id.clone() }))
-        .await
-        .unwrap();
-    assert_eq!(got.into_inner().user.unwrap().name, "S2S User");
-
-    let upd = client
-        .update_user(Request::new(UpdateUserRequest {
-            id: id.clone(),
-            name: Some("Renamed".into()),
+    async fn get_timestamp(
+        &self,
+        _request: Request<GetTimestampRequest>,
+    ) -> Result<Response<GetTimestampResponse>, Status> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default();
+        Ok(Response::new(GetTimestampResponse {
+            unix_seconds: now.as_secs() as i64,
+            unix_nanos: now.subsec_nanos() as i64,
         }))
-        .await
-        .unwrap();
-    assert_eq!(upd.into_inner().user.unwrap().name, "Renamed");
-
-    let list = client
-        .list_users(Request::new(ListUsersRequest {
-            limit: 100,
-            offset: 0,
-        }))
-        .await
-        .unwrap();
-    assert!(list
-        .into_inner()
-        .users
-        .iter()
-        .any(|u| u.id == id && u.name == "Renamed"));
-
-    let del = client
-        .delete_user(Request::new(DeleteUserRequest { id: id.clone() }))
-        .await
-        .unwrap();
-    assert!(del.into_inner().deleted);
-
-    let err = client
-        .delete_user(Request::new(DeleteUserRequest { id }))
-        .await
-        .unwrap_err();
-    assert_eq!(err.code(), tonic::Code::NotFound);
+    }
 }
 
-#[tokio::test]
-async fn grpc_internal_service_end_to_end() {
-    init_test_db();
-    let (listener, addr) = bind();
+/// Spawns an in-process tonic server on a random local port.
+///
+/// Returns the gRPC target URL and a shutdown sender. The server runs on its
+/// own tokio runtime in a dedicated thread so the test (a plain blocking
+/// `#[test]`) can drive the [`GrpcClientHub`] (which owns its own tokio
+/// runtime) without nesting runtimes.
+fn spawn_server() -> (String, oneshot::Sender<()>) {
+    let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
 
-    tokio::spawn(
-        tonic::transport::Server::builder()
-            .add_service(InternalServiceServer::new(InternalServiceImpl::new()))
-            .serve_with_incoming(tokio_stream::wrappers::TcpListenerStream::new(
-                listener,
-            )),
-    );
-
-    let mut internal = InternalServiceClient::connect(format!("http://{addr}"))
-        .await
-        .unwrap();
-
-    let health = internal
-        .health_check(Request::new(HealthCheckRequest {}))
-        .await
-        .unwrap();
-    assert!(health.into_inner().ok);
-
-    let ts = internal
-        .get_timestamp(Request::new(GetTimestampRequest {}))
-        .await
-        .unwrap();
-    assert!(ts.into_inner().unix_seconds > 0);
-}
-
-#[tokio::test]
-async fn grpc_client_wrapper_end_to_end() {
-    init_test_db();
-    let (listener, addr) = bind();
-
-    tokio::spawn(
-        tonic::transport::Server::builder()
-            .add_service(UserServiceServer::new(UserServiceImpl::new()))
-            .add_service(InternalServiceServer::new(InternalServiceImpl::new()))
-            .serve_with_incoming(tokio_stream::wrappers::TcpListenerStream::new(
-                listener,
-            )),
-    );
-
+    // Reserve a random port in this (non-async) thread, then let the server
+    // thread bind it via `serve_with_shutdown(addr, _)`.
+    let probe = std::net::TcpListener::bind("127.0.0.1:0").expect("bind probe socket");
+    let addr = probe.local_addr().unwrap();
+    drop(probe);
     let target = format!("http://{addr}");
-    let mut users = UserManagementClient::connect(&target).await.unwrap();
-    let mut internal = InternalClient::connect(&target).await.unwrap();
-    assert_eq!(internal.endpoint(), &target);
 
-    assert!(internal.health_check().await.unwrap());
+    std::thread::spawn(move || {
+        let rt = tokio::runtime::Runtime::new().expect("build server runtime");
+        rt.block_on(async move {
+            let signal = async {
+                let _ = shutdown_rx.await;
+            };
+            Server::builder()
+                .add_service(UserServiceServer::new(TestUserService::new()))
+                .add_service(InternalServiceServer::new(TestInternalService))
+                .serve_with_shutdown(addr, signal)
+                .await
+                .expect("server loop");
+        });
+    });
 
-    let created = users.create_user("Peer Service").await.unwrap();
-    let id = created.id.clone();
+    // Wait until the server thread has bound and is accepting connections.
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while std::time::Instant::now() < deadline {
+        if std::net::TcpStream::connect(addr).is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
 
-    let fetched = users.get_user(&id).await.unwrap().unwrap();
-    assert_eq!(fetched.name, "Peer Service");
+    (target, shutdown_tx)
+}
 
-    let updated = users
-        .update_user(&id, Some("Peer Service v2"))
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(updated.name, "Peer Service v2");
+#[test]
+fn grpc_hub_user_service_crud() {
+    let (target, _shutdown) = spawn_server();
+    let hub = GrpcClientHub::connect(&target).expect("hub connect");
 
-    let list = users.list_users(100, 0).await.unwrap();
-    assert!(list.iter().any(|u| u.id == id && u.name == "Peer Service v2"));
+    assert_eq!(hub.list_users(100, 0).expect("list").len(), 0);
 
-    assert!(users.delete_user(&id).await.unwrap());
-    assert!(users.get_user(&id).await.is_err());
+    let created = hub.create_user("Gateway User").expect("create");
+    assert_eq!(created.name, "Gateway User");
+
+    let fetched = hub
+        .get_user(&created.id)
+        .expect("get")
+        .expect("user present");
+    assert_eq!(fetched.id, created.id);
+    assert_eq!(fetched.name, "Gateway User");
+
+    let updated = hub
+        .update_user(&created.id, Some("Renamed"))
+        .expect("update")
+        .expect("user updated");
+    assert_eq!(updated.name, "Renamed");
+
+    let list = hub.list_users(100, 0).expect("list");
+    assert!(list
+        .iter()
+        .any(|u| u.id == created.id && u.name == "Renamed"));
+
+    assert!(hub.delete_user(&created.id).expect("delete"));
+    assert!(!hub.delete_user(&created.id).expect("already gone"));
+
+    let _ = _shutdown.send(());
+}
+
+#[test]
+fn grpc_hub_not_found_maps_to_status() {
+    let (target, _shutdown) = spawn_server();
+    let hub = GrpcClientHub::connect(&target).expect("hub connect");
+
+    let err = hub.get_user("does-not-exist").expect_err("should be not found");
+    assert_eq!(tonic::Code::NotFound, err.code());
+
+    let _ = _shutdown.send(());
+}
+
+#[test]
+fn grpc_hub_internal_service() {
+    let (target, _shutdown) = spawn_server();
+    let hub = GrpcClientHub::connect(&target).expect("hub connect");
+
+    assert!(hub.health_check().expect("health"));
+    let ts = hub.get_timestamp().expect("timestamp");
+    assert!(ts.as_secs() > 0);
+
+    let _ = _shutdown.send(());
 }

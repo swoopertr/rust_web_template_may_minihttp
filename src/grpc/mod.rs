@@ -1,14 +1,11 @@
-//! gRPC / service-to-service internal communication layer.
+//! gRPC / service-to-service communication layer (client side).
 //!
-//! Exposes the protobuf-generated contracts ([`proto`]) plus a reusable
-//! [`service::UserServiceServer`] implementation and an [`client::UserManagementClient`]
-//! for making outgoing gRPC calls to other services.
-//!
-//! Run the gRPC server (internal protocol) as its own process:
-//!
-//! ```sh
-//! cargo run --bin grpc_server
-//! ```
+//! This process is the public HTTP edge. It forwards inbound requests to
+//! upstream inner microservices over gRPC using the generated tonic clients.
+//! The gRPC **server** implementations live in a separate microservice project;
+//! this crate only ships the protobuf contract ([`proto`]) and the reusable
+//! [`client`] wrappers plus the [`hub`] runtime bridge that lets synchronous
+//! `may_minihttp` handlers drive outbound `tonic` (tokio) gRPC calls.
+
+pub mod hub;
 pub mod proto;
-pub mod service;
-pub mod client;

@@ -1,5 +1,5 @@
 use rust_web_template_may_minihttp::config::ServerConfig;
-use rust_web_template_may_minihttp::db::init_user_db;
+use rust_web_template_may_minihttp::grpc::hub;
 use rust_web_template_may_minihttp::handler::AppHandler;
 use rust_web_template_may_minihttp::handlers::users::{
     create_user_handler, delete_user_handler, update_user_handler, user_detail_handler,
@@ -19,7 +19,10 @@ fn main() -> io::Result<()> {
 
     let config = ServerConfig::load();
 
-    init_user_db(&config.database).map_err(|e| io::Error::other(e.to_string()))?;
+    // This process is the public HTTP edge: it forwards user requests to the
+    // inner `UserService` gRPC microservice. The channel connects lazily (tonic
+    // reconnects), so the edge boots even if the upstream is started later.
+    hub::init(&config.user_service_addr).map_err(io::Error::other)?;
 
     // Enable global logging unless LOG_GLOBAL=0 is set.
     let log_global = std::env::var("LOG_GLOBAL")
